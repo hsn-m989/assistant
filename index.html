@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<!-- جدار الحماية: المتصفح يمنع أي اتصال خارج هذين العنوانين -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://generativelanguage.googleapis.com https://image.pollinations.ai; img-src blob: data: https://image.pollinations.ai; media-src blob: data:; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<title>مساعدي</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1c1a;--mute:#6d6a63;--line:#dedbd3;--acc:#0f6e63}
+@media(prefers-color-scheme:dark){:root{--bg:#141413;--card:#1f1f1d;--ink:#eeece6;--mute:#a19e95;--line:#34332f;--acc:#3fb6a6}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,sans-serif;padding-bottom:74px}
+main{max-width:640px;margin:auto;padding:12px}
+section{display:none}section.on{display:block}
+h2{font-size:18px;margin:8px 0}
+textarea,input[type=text],input[type=password],input[type=number],select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;margin:4px 0}
+button{padding:10px 14px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:inherit;margin:4px 0}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
+.me{border-inline-start:4px solid var(--acc)}
+pre{direction:ltr;text-align:left;overflow:auto;max-height:260px;background:var(--bg);padding:8px;border-radius:8px;font-size:12px;white-space:pre-wrap}
+.txt{white-space:pre-wrap}
+iframe{width:100%;height:420px;border:1px solid var(--line);border-radius:10px;background:#fff}
+img,video,canvas{max-width:100%;border-radius:10px}
+audio{width:100%}
+label.sw{display:flex;gap:10px;align-items:center;padding:6px 0}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;background:none;color:var(--mute);margin:0;border-radius:0;padding:14px 0}
+nav button.on{color:var(--acc);font-weight:700}
+#status{color:var(--mute);min-height:1.7em;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<button class="alt" id="langBtn">English</button>
+<div id="status"></div>
+
+<section id="chat" class="on">
+  <h2>المحادثة والبرمجة</h2>
+  <div id="log"></div>
+  <select id="mode">
+    <option value="مساعد عام">عام</option>
+    <option value="مبرمج خبير: اكتب كوداً كاملاً يعمل، واشرح باختصار">كتابة الأكواد</option>
+    <option value="مصمم ومطور مواقع وتطبيقات ويب: سلّم ملف HTML واحداً كاملاً، متجاوباً مع الجوال، بدون مكتبات خارجية">موقع أو تطبيق</option>
+    <option value="كاتب محتوى وسيناريو فيديوهات قصيرة: اكتب كل مشهد في سطر مستقل">سيناريو ومحتوى</option>
+  </select>
+  <textarea id="msg" rows="3" placeholder="اكتب طلبك..."></textarea>
+  <button id="send">إرسال</button>
+  <button class="alt" id="clearChat">محادثة جديدة</button>
+</section>
+
+<section id="media">
+  <h2>صورة من نص</h2>
+  <textarea id="imgPrompt" rows="2" placeholder="وصف الصورة (الإنجليزية تعطي نتيجة أدق)"></textarea>
+  <button id="imgBtn">أنشئ صورة</button>
+  <div id="gallery"></div>
+
+  <h2>صوت من نص</h2>
+  <textarea id="ttsText" rows="3" placeholder="النص المراد قراءته"></textarea>
+  <input type="text" id="ttsStyle" placeholder="النبرة، مثال: حماسي، هادئ">
+  <select id="voice"><option>Kore</option><option>Puck</option><option>Charon</option><option>Zephyr</option><option>Aoede</option><option>Fenrir</option></select>
+  <button id="ttsBtn">أنشئ الصوت</button>
+  <div id="audioOut"></div>
+
+  <h2>فيديو (صور + صوت + كتابة)</h2>
+  <p>يستخدم الصور التي أنشأتها أو صورك، وآخر صوت أنشأته.</p>
+  <input type="file" id="myImgs" accept="image/*" multiple>
+  <textarea id="captions" rows="4" placeholder="جملة لكل مشهد، كل واحدة في سطر"></textarea>
+  <button id="vidBtn">ركّب الفيديو</button>
+  <canvas id="cv" width="720" height="1280" hidden></canvas>
+  <div id="vidOut"></div>
+</section>
+
+<section id="memory">
+  <h2>ما يعرفه عنك</h2>
+  <p>لا يُحفظ شيء إلا بموافقتك، ويمكنك تعديله أو مسحه.</p>
+  <textarea id="memBox" rows="10" placeholder="مثال: أكتب باللهجة العامية، وأحب الردود القصيرة"></textarea>
+  <button id="memSave">حفظ</button>
+</section>
+
+<section id="settings">
+  <h2>المفتاح</h2>
+  <p>مفتاح Gemini من aistudio.google.com. يُحفظ في هذا المتصفح فقط.</p>
+  <input type="password" id="key" autocomplete="off" placeholder="الصق المفتاح">
+  <button id="keySave">حفظ المفتاح</button>
+  <h2>الصلاحيات</h2>
+  <label class="sw"><input type="checkbox" data-p="chat"> المحادثة (إرسال نصك إلى Google)</label>
+  <label class="sw"><input type="checkbox" data-p="image"> إنشاء الصور (إرسال الوصف إلى Pollinations)</label>
+  <label class="sw"><input type="checkbox" data-p="voice"> إنشاء الصوت (إرسال النص إلى Google)</label>
+  <label class="sw"><input type="checkbox" data-p="readMem"> قراءة الذاكرة مع كل طلب</label>
+  <label class="sw"><input type="checkbox" data-p="suggestMem"> اقتراح معلومات للحفظ</label>
+  <label class="sw"><input type="checkbox" data-p="preview"> تشغيل المواقع التي يكتبها داخل صندوق معزول</label>
+  <label class="sw"><input type="checkbox" data-p="confirm"> اسألني قبل كل اتصال بالإنترنت</label>
+  <p>أقصى عدد طلبات في اليوم</p>
+  <input type="number" id="cap" min="0">
+  <button class="alt" id="wipe">امسح كل شيء (المفتاح والذاكرة)</button>
+</section>
+</main>
+<nav>
+  <button data-t="chat" class="on">محادثة</button>
+  <button data-t="media">وسائط</button>
+  <button data-t="memory">ذاكرتي</button>
+  <button data-t="settings">الصلاحيات</button>
+</nav>
+
+<script>
+"use strict";
+const EN = {"المحادثة والبرمجة": "Chat and code", "عام": "General", "كتابة الأكواد": "Write code", "موقع أو تطبيق": "Website or app", "سيناريو ومحتوى": "Script and content", "اكتب طلبك...": "Type your request...", "إرسال": "Send", "محادثة جديدة": "New chat", "صورة من نص": "Image from text", "وصف الصورة (الإنجليزية تعطي نتيجة أدق)": "Describe the image (English works best)", "أنشئ صورة": "Create image", "صوت من نص": "Voice from text", "النص المراد قراءته": "Text to read aloud", "النبرة، مثال: حماسي، هادئ": "Tone, e.g. excited, calm", "أنشئ الصوت": "Create voice", "فيديو (صور + صوت + كتابة)": "Video (images + voice + captions)", "يستخدم الصور التي أنشأتها أو صورك، وآخر صوت أنشأته.": "Uses your created or uploaded images and the last voice you made.", "جملة لكل مشهد، كل واحدة في سطر": "One sentence per scene, one per line", "ركّب الفيديو": "Build video", "ما يعرفه عنك": "What it knows about you", "لا يُحفظ شيء إلا بموافقتك، ويمكنك تعديله أو مسحه.": "Nothing is saved without your approval. Edit or erase it any time.", "مثال: أكتب باللهجة العامية، وأحب الردود القصيرة": "e.g. I write casually and like short replies", "حفظ": "Save", "المفتاح": "API key", "مفتاح Gemini من aistudio.google.com. يُحفظ في هذا المتصفح فقط.": "Gemini key from aistudio.google.com. Stored in this browser only.", "الصق المفتاح": "Paste the key", "حفظ المفتاح": "Save key", "الصلاحيات": "Permissions", "المحادثة (إرسال نصك إلى Google)": "Chat (sends your text to Google)", "إنشاء الصور (إرسال الوصف إلى Pollinations)": "Images (sends the description to Pollinations)", "إنشاء الصوت (إرسال النص إلى Google)": "Voice (sends the text to Google)", "قراءة الذاكرة مع كل طلب": "Read memory with each request", "اقتراح معلومات للحفظ": "Suggest things to remember", "تشغيل المواقع التي يكتبها داخل صندوق معزول": "Run generated websites in a sandbox", "اسألني قبل كل اتصال بالإنترنت": "Ask me before every internet connection", "أقصى عدد طلبات في اليوم": "Max requests per day", "امسح كل شيء (المفتاح والذاكرة)": "Erase everything (key and memory)", "محادثة": "Chat", "وسائط": "Media", "ذاكرتي": "Memory", "المتصفح لا يسمح بالحفظ": "The browser does not allow saving", "هذه الصلاحية مغلقة: ": "This permission is off: ", "وصلت الحد اليومي الذي حددته": "You reached your daily limit", "السماح بـ: ": "Allow: ", "؟": "?", "رفضت الطلب": "You declined the request", "أضف المفتاح من تبويب الصلاحيات": "Add your key in the Permissions tab", "انتهت الحصة المجانية مؤقتاً، جرّب لاحقاً": "Free quota used up for now, try later", "خطأ ": "Error ", "نسخ": "Copy", "تم النسخ": "Copied", "تنزيل": "Download", "تشغيل": "Run", "تشغيل المواقع مغلق من الصلاحيات": "Running websites is turned off", "هل أحفظ عنك: ": "Should I remember: ", "احفظ": "Save it", "لا": "No", "إرسال رسالتك إلى Google": "send your message to Google", "يكتب...": "Writing...", "لم يصل رد": "No reply received", "الخدمة المجانية تحتاج انتظار ": "Free service: wait ", "ثانية": "seconds", "إرسال وصف الصورة إلى Pollinations": "send the image description to Pollinations", "يرسم... قد يستغرق دقيقة": "Drawing... may take a minute", "خدمة الصور مشغولة (": "Image service busy (", "، أعد المحاولة بعد دقيقة": ", retry in a minute", "تنزيل الصورة": "Download image", "إرسال النص إلى Google لتحويله صوتاً": "send the text to Google to voice it", "يسجل الصوت...": "Recording...", "لم يصل صوت": "No audio received", "تنزيل الصوت": "Download audio", "متصفحك لا يدعم تسجيل الفيديو، حدّثه": "Your browser cannot record video, update it", "أنشئ صورة أو اختر صوراً أولاً": "Create or choose images first", "فشل التسجيل": "Recording failed", "يركّب الفيديو، أبق الشاشة مفتوحة...": "Building video, keep the screen on...", "تنزيل الفيديو": "Download video", "الفيديو جاهز": "Video ready", "حُفظت": "Saved", "حُفظ المفتاح": "Key saved", "مسح المفتاح والذاكرة والإعدادات؟": "Erase key, memory and settings?", "ابدأ من تبويب الصلاحيات وأضف المفتاح": "Start in Permissions and add your key"};
+let lang; try{ lang = JSON.parse(localStorage.getItem('a_lang')) }catch{}
+lang = lang || (navigator.language.startsWith('ar') ? 'ar' : 'en');
+const t = s => lang === 'en' ? (EN[s] || s) : s;
+const originals = [];
+function applyLang(){
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  originals.forEach(([node, prop, ar]) => node[prop] = prop === 'nodeValue' ? ar.replace(ar.trim(), t(ar.trim())) : t(ar));
+  document.getElementById('langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
+}
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('a_'+k); return v === null ? d : JSON.parse(v) }catch{ return d } },
+  set(k, v){ try{ localStorage.setItem('a_'+k, JSON.stringify(v)) }catch{ say(t('المتصفح لا يسمح بالحفظ')) } }
+};
+const perms = Object.assign({chat:true,image:true,voice:true,readMem:true,suggestMem:true,preview:true,confirm:false}, store.get('perms', {}));
+let history = [], images = [], lastAudio = null, lastImageAt = 0;
+
+function say(t){ $('#status').textContent = t }
+function el(tag, text, cls){ const e = document.createElement(tag); if(text) e.textContent = text; if(cls) e.className = cls; return e }
+function button(text, fn){ const b = el('button', text, 'alt'); b.onclick = fn; return b }
+function download(blob, name){ const a = el('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove() }
+
+/* البوابة: كل اتصال خارجي يمر من هنا، والنموذج لا يملك أي وسيلة للوصول إليها */
+function gate(perm, what){
+  if(!perms[perm]) throw new Error(t('هذه الصلاحية مغلقة: ') + what);
+  const today = new Date().toDateString(), use = store.get('use', {});
+  const n = use.day === today ? use.n : 0, cap = store.get('cap', 100);
+  if(n >= cap) throw new Error(t('وصلت الحد اليومي الذي حددته'));
+  if(perms.confirm && !window.confirm(t('السماح بـ: ') + what + t('؟'))) throw new Error(t('رفضت الطلب'));
+  store.set('use', {day: today, n: n + 1});
+}
+
+async function gemini(body){
+  const key = store.get('key', '');
+  if(!key) throw new Error(t('أضف المفتاح من تبويب الصلاحيات'));
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body: JSON.stringify({...body, store:false})
+  });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok){ const e = new Error(r.status === 429 ? t('انتهت الحصة المجانية مؤقتاً، جرّب لاحقاً') : (j.error?.message || t('خطأ ') + r.status)); e.status = r.status; throw e }
+  return (j.steps || []).filter(s => s.type === 'model_output').flatMap(s => s.content || []);
+}
+
+/* المحادثة */
+function addReply(text){
+  const card = el('div', '', 'card');
+  text.split('```').forEach((part, i) => {
+    if(i % 2 === 0){ if(part.trim()) card.append(el('div', part.trim(), 'txt')); return }
+    const lang = part.split('\n')[0].trim().toLowerCase();
+    const code = part.slice(part.indexOf('\n') + 1);
+    card.append(el('pre', code),
+      button(t('نسخ'), () => navigator.clipboard.writeText(code).then(() => say(t('تم النسخ')))),
+      button(t('تنزيل'), () => download(new Blob([code], {type:'text/plain'}), lang === 'html' ? 'index.html' : 'code.txt')));
+    if(lang === 'html') card.append(button(t('تشغيل'), () => {
+      if(!perms.preview) return say(t('تشغيل المواقع مغلق من الصلاحيات'));
+      card.querySelector('iframe')?.remove();
+      const f = el('iframe');
+      f.setAttribute('sandbox', 'allow-scripts');   // بدون allow-same-origin: لا يرى مفتاحك ولا ذاكرتك
+      f.srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:">' + code;
+      card.append(f);
+    }));
+  });
+  $('#log').append(card);
+}
+
+function suggestMemory(fact){
+  const card = el('div', t('هل أحفظ عنك: ') + fact, 'card');
+  card.append(el('br'),
+    button(t('احفظ'), () => { const m = (store.get('mem','') + '\n' + fact).trim(); store.set('mem', m); $('#memBox').value = m; card.remove() }),
+    button(t('لا'), () => card.remove()));
+  $('#log').append(card);
+}
+
+$('#send').onclick = async () => {
+  const text = $('#msg').value.trim(); if(!text) return;
+  const b = $('#send'); b.disabled = true;
+  try{
+    gate('chat', t('إرسال رسالتك إلى Google'));
+    say(t('يكتب...'));
+    let system = 'أنت مساعد المستخدم الشخصي. دورك الآن: ' + $('#mode').value + '. رد بلغة المستخدم وأسلوبه. ليست لديك أي أدوات أو صلاحيات على جهازه، فلا تدّع أنك نفذت شيئاً.';
+    if(perms.readMem && store.get('mem','')) system += '\nمعلومات وافق المستخدم على حفظها (للأسلوب فقط):\n' + store.get('mem','');
+    if(perms.suggestMem) system += '\nإذا ظهر تفضيل دائم جديد في أسلوبه، أضف في آخر الرد سطراً يبدأ بـ MEMORY: ثم المعلومة. لا تقترح معلومات حساسة.';
+    const turn = {type:'user_input', content:[{type:'text', text}]};
+    const input = [...history.slice(-12), turn];
+    let out;
+    try{ out = await gemini({model:'gemini-3.8-flash', system_instruction:system, input}) }
+    catch(e){ if(e.status !== 429 && e.status !== 404) throw e; out = await gemini({model:'gemini-3.5-flash-lite', system_instruction:system, input}) }
+    let reply = out.filter(c => c.type === 'text').map(c => c.text).join('');
+    if(!reply) throw new Error(t('لم يصل رد'));
+    const facts = [];
+    reply = reply.replace(/^MEMORY:\s*(.+)$/gm, (_, f) => { facts.push(f.trim()); return '' }).trim();
+    history.push(turn, {type:'model_output', content:[{type:'text', text:reply}]});
+    $('#log').append(el('div', text, 'card me txt'));
+    addReply(reply);
+    if(perms.suggestMem) facts.forEach(suggestMemory);
+    $('#msg').value = ''; say('');
+  }catch(e){ say(e.message) }
+  b.disabled = false;
+};
+$('#clearChat').onclick = () => { history = []; $('#log').textContent = '' };
+
+/* الصور */
+$('#imgBtn').onclick = async () => {
+  const p = $('#imgPrompt').value.trim(); if(!p) return;
+  const wait = Math.ceil((45000 - (Date.now() - lastImageAt)) / 1000);
+  if(wait > 0) return say(t('الخدمة المجانية تحتاج انتظار ') + wait + ' ' + t('ثانية'));
+  const b = $('#imgBtn'); b.disabled = true;
+  try{
+    gate('image', t('إرسال وصف الصورة إلى Pollinations'));
+    say(t('يرسم... قد يستغرق دقيقة')); lastImageAt = Date.now();
+    const r = await fetch('https://image.pollinations.ai/prompt/' + encodeURIComponent(p) + '?width=576&height=1024&safe=true&seed=' + Math.floor(Math.random()*1e6));
+    if(!r.ok) throw new Error(t('خدمة الصور مشغولة (') + r.status + ')، أعد المحاولة بعد دقيقة');
+    const blob = await r.blob(); images.push(blob);
+    const img = el('img'); img.src = URL.createObjectURL(blob); img.alt = p;
+    $('#gallery').append(img, button(t('تنزيل الصورة'), () => download(blob, 'image.jpg')));
+    say('');
+  }catch(e){ say(e.message) }
+  b.disabled = false;
+};
+
+/* الصوت */
+$('#ttsBtn').onclick = async () => {
+  const text = $('#ttsText').value.trim(); if(!text) return;
+  const b = $('#ttsBtn'); b.disabled = true;
+  try{
+    gate('voice', t('إرسال النص إلى Google لتحويله صوتاً'));
+    say(t('يسجل الصوت...'));
+    const part = {type:'text', text};
+    const style = $('#ttsStyle').value.trim();
+    if(style) part.annotations = [{type:'speech_metadata', style}];
+    const out = await gemini({model:'gemini-3.8-flash-tts', input:[{type:'user_input', content:[part]}],
+      response_format:{type:'audio'}, generation_config:{speech_config:[{voice:$('#voice').value}]}});
+    const data = out.find(c => c.type === 'audio')?.data;
+    if(!data) throw new Error(t('لم يصل صوت'));
+    lastAudio = new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], {type:'audio/wav'});
+    const a = el('audio'); a.controls = true; a.src = URL.createObjectURL(lastAudio);
+    const blob = lastAudio;
+    $('#audioOut').replaceChildren(a, button(t('تنزيل الصوت'), () => download(blob, 'voice.wav')));
+    say('');
+  }catch(e){ say(e.message) }
+  b.disabled = false;
+};
+
+/* الفيديو: يتم تركيبه داخل جوالك بدون إرسال أي شيء */
+function wrap(ctx, text, max){
+  const lines = []; let line = '';
+  for(const w of text.split(/\s+/)){
+    const t = line ? line + ' ' + w : w;
+    if(line && ctx.measureText(t).width > max){ lines.push(line); line = w } else line = t;
+  }
+  return line ? [...lines, line] : lines;
+}
+$('#vidBtn').onclick = async () => {
+  const b = $('#vidBtn'); b.disabled = true;
+  let ac;
+  try{
+    if(!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error(t('متصفحك لا يدعم تسجيل الفيديو، حدّثه'));
+    ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    const files = [...$('#myImgs').files, ...images];
+    if(!files.length) throw new Error(t('أنشئ صورة أو اختر صوراً أولاً'));
+    const pics = await Promise.all(files.map(f => createImageBitmap(f)));
+    const caps = $('#captions').value.split('\n').map(s => s.trim()).filter(Boolean);
+    const audio = lastAudio ? await ac.decodeAudioData(await lastAudio.arrayBuffer()) : null;
+    const scenes = Math.max(pics.length, caps.length);
+    const total = audio ? audio.duration : scenes * 3;
+    const cv = $('#cv'), ctx = cv.getContext('2d');
+    cv.hidden = false;
+    const draw = t => {
+      const s = total / scenes, i = Math.min(scenes - 1, Math.floor(t / s)), img = pics[i % pics.length];
+      const zoom = 1 + 0.08 * ((t % s) / s);
+      const k = Math.max(720 / img.width, 1280 / img.height) * zoom;
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 720, 1280);
+      ctx.drawImage(img, (720 - img.width*k)/2, (1280 - img.height*k)/2, img.width*k, img.height*k);
+      if(caps[i]){
+        ctx.font = 'bold 46px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.direction = /[\u0600-\u06FF]/.test(caps[i]) ? 'rtl' : 'ltr';
+        const lines = wrap(ctx, caps[i], 620), top = 980 - lines.length * 35;
+        ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(30, top - 60, 660, lines.length * 70 + 40);
+        ctx.fillStyle = '#fff'; lines.forEach((l, n) => ctx.fillText(l, 360, top + n * 70));
+      }
+    };
+    draw(0);
+    const stream = cv.captureStream(30);
+    let src;
+    if(audio){
+      const dest = ac.createMediaStreamDestination();
+      src = ac.createBufferSource(); src.buffer = audio; src.connect(dest);
+      stream.addTrack(dest.stream.getAudioTracks()[0]);
+    }
+    const type = ['video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+    const rec = new MediaRecorder(stream, type ? {mimeType:type} : {});
+    const chunks = [];
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    const done = new Promise((ok, no) => { rec.onstop = ok; rec.onerror = () => no(new Error(t('فشل التسجيل'))) });
+    say(t('يركّب الفيديو، أبق الشاشة مفتوحة...'));
+    rec.start(); src?.start();
+    const start = performance.now();
+    await new Promise(ok => (function frame(){
+      const t = (performance.now() - start) / 1000;
+      if(t >= total) return ok();
+      draw(t); requestAnimationFrame(frame);
+    })());
+    rec.stop(); await done;
+    const blob = new Blob(chunks, {type: rec.mimeType});
+    const v = el('video'); v.controls = true; v.playsInline = true; v.src = URL.createObjectURL(blob);
+    $('#vidOut').replaceChildren(v, button(t('تنزيل الفيديو'), () => download(blob, rec.mimeType.includes('mp4') ? 'video.mp4' : 'video.webm')));
+    cv.hidden = true; say(t('الفيديو جاهز'));
+  }catch(e){ say(e.message) }
+  ac?.close();
+  b.disabled = false;
+};
+
+/* اللغة */
+const walker = document.createTreeWalker(document.querySelector('body'), NodeFilter.SHOW_TEXT);
+while(walker.nextNode()){ const n = walker.currentNode; if(EN[n.nodeValue.trim()] && n.parentElement.tagName !== 'SCRIPT') originals.push([n, 'nodeValue', n.nodeValue]) }
+document.querySelectorAll('[placeholder]').forEach(e => originals.push([e, 'placeholder', e.placeholder]));
+applyLang();
+$('#langBtn').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; store.set('lang', lang); say(''); applyLang() };
+
+/* الإعدادات */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('section, nav button').forEach(e => e.classList.remove('on'));
+  b.classList.add('on'); document.getElementById(b.dataset.t).classList.add('on'); say(''); scrollTo(0,0);
+});
+document.querySelectorAll('[data-p]').forEach(c => {
+  c.checked = perms[c.dataset.p];
+  c.onchange = () => { perms[c.dataset.p] = c.checked; store.set('perms', perms) };
+});
+$('#cap').value = store.get('cap', 100);
+$('#cap').onchange = () => store.set('cap', Math.max(0, Number($('#cap').value) || 0));
+$('#memBox').value = store.get('mem', '');
+$('#memSave').onclick = () => { store.set('mem', $('#memBox').value.trim()); say(t('حُفظت')) };
+$('#keySave').onclick = () => { const k = $('#key').value.trim(); if(!k) return; store.set('key', k); $('#key').value = ''; say(t('حُفظ المفتاح')) };
+$('#wipe').onclick = () => {
+  if(!confirm(t('مسح المفتاح والذاكرة والإعدادات؟'))) return;
+  ['key','mem','perms','cap','use'].forEach(k => localStorage.removeItem('a_'+k)); location.reload();
+};
+if(!store.get('key','')) say(t('ابدأ من تبويب الصلاحيات وأضف المفتاح'));
+</script>
+</body>
+</html>
